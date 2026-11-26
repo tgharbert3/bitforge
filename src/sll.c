@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <assert.h>
-#include "sll.h"
+#include "../include/sll.h"
 
 struct Node {
 	Item data;
