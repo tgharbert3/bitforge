@@ -1,84 +1,113 @@
-#include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
+#include <stdlib.h>
+#include <assert.h>
+#include "../include/dynamic_array.h"
 
-#define DEFAULT_SIZE 5
-
-struct Dynamic_Array {
+struct Dynamic_Array_T {
 	size_t cap;
 	size_t len;
 	int *arr;
 };
 
-void init_array(struct Dynamic_Array*, size_t initial_size);
-void add_element(struct Dynamic_Array*, int element);
-void print_elements(struct Dynamic_Array*);
-void increase_capacity(struct Dynamic_Array*);
-void free_array(struct Dynamic_Array*);
-
-
 int main()
 {
-	struct Dynamic_Array d_arry;
+	D_Array d_array;
 
-	init_array(&d_arry, (size_t) DEFAULT_SIZE);
-
-	for (int i = 0; i < DEFAULT_SIZE; i++) {
-		add_element(&d_arry, i);
-	}
-	print_elements(&d_arry);
-	printf("\n");
-	increase_capacity(&d_arry);
-	add_element(&d_arry, 6);
-	print_elements(&d_arry);
-	free_array(&d_arry);
-}
-
-void init_array(struct Dynamic_Array* array, size_t initial_size)
-{
-	array->arr = malloc(initial_size * sizeof(int));
-	if (array->arr == NULL) {
-		printf("Error allocating Memory %d", errno);
-		exit(EXIT_FAILURE);
-	}
-	array->len = 0;
-	array->cap = initial_size;
-}
-
-void add_element(struct Dynamic_Array* array, int element)
-{
-	if (array->len >= array->cap) {
-		increase_capacity(array);
+	d_array = init();
+	if (d_array != NULL) {
+		printf("LEN: %ld\n", d_array->len);
+		printf("CAP: %ld\n", d_array->cap);
 	}
 
-	array->arr[array->len] = element;
-	array->len++;
+	printf("Inserting 0 into index 0\n");
+	bool success = da_insert(d_array, 0, 0);
+	printf("Success? %s\n", success ? "True" : "False");
+
+	printf("Inserting 1 into index 1\n");
+	success = da_insert(d_array, 1, 1);
+	printf("Success? %s\n", success ? "True" : "False");
+
+	printf("Appendeing 2\n");
+	success = append(d_array, 2);
+	
+	printf("Prepending 3\n");
+	success = prepend(d_array, 3);
+
+	print_array(d_array);
 }
 
-void increase_capacity(struct Dynamic_Array* array)
+static void terminate(char *message)
 {
-	int *tmp;
-	size_t new_capacity = (array->cap * 3) / 2;
-	tmp = reallocarray(array->arr, new_capacity, sizeof(int));
-	if (tmp == NULL) {
-		printf("Unable to resize array");
-	} else {
-		array->arr = tmp;
-		array->cap = new_capacity;
+	printf("%s\n", message);
+	exit(EXIT_FAILURE);
+}
+
+
+D_Array init()
+{
+	D_Array arr = malloc(sizeof(struct Dynamic_Array_T));
+	if (arr == NULL)
+		terminate("Error: Unable allocate Dynamic Array");
+	arr->cap = DEFAULT_SIZE;
+	arr->len = 0;
+	arr->arr = malloc(DEFAULT_SIZE * sizeof(int));
+	if (arr->arr == NULL)
+		terminate("Error: Unable to allocate Dynamic Array");
+
+	return arr;
+}
+
+bool da_insert(D_Array da, size_t index, Item i)
+{
+	assert(da != NULL);
+
+	if (index > da->cap)
+		return false;
+
+	da->arr[index] = i;
+	da->len++;
+
+	return true;
+}
+
+bool append(D_Array da, Item i)
+{
+	assert(da != NULL);
+
+	if (da->len >= da->cap)
+		return false;
+
+	da->arr[da->len] = i;
+	da->len++;
+
+	return true;
+}
+
+bool prepend(D_Array da, Item i)
+{
+	Item new_value = i;
+	size_t index = 0;
+	Item tmp;
+
+	if ((da->len + 1) >= da->cap)
+		return false;
+
+	while (index < da->len + 1) {
+		tmp = da->arr[index];
+		da->arr[index] = new_value;
+		new_value = tmp;
+		++index;
 	}
+
+	da->len++;
+	return true;
 }
 
-void free_array(struct Dynamic_Array* array)
+void print_array(D_Array da)
 {
-	free(array->arr);
-	array->arr = NULL;
-	array->len = array->cap = 0;
-}
-
-void print_elements(struct Dynamic_Array* array)
-{
-	for (int i = 0; i < array->cap; i++) {
-		printf("Index: %d, Element: %d\n", i, array->arr[i]);
+	for (size_t i = 0; i < da->len; i++) {
+		printf("Item: %d\n", da->arr[i]);
 	}
 }
 
